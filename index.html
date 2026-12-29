@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080910">
+<title>AFTERLIGHT — Beyond the visible</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --accent: #b4adff;
+    --muted: #a4a7b7;
+    --line: #ffffff29;
+    --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #080910;
+    color: #f7f6ff;
+    font-family: system-ui, sans-serif;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 5px;
+  }
+  .shell {
+    width: min(100%, 1680px);
+    margin: auto;
+    padding: 0 clamp(14px, 3vw, 52px);
+  }
+  .top, .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 70px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .24em;
+  }
+  .brand svg { color: var(--accent); }
+  .edition, .foot, .eyebrow, .status, .chapter, .index {
+    font: 10px/1.5 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+  .edition, .foot { color: var(--muted); }
+  .stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    min-height: max(590px, calc(100svh - 140px));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: radial-gradient(ellipse at 72% 45%, #252045, #090a13 66%);
+  }
+  canvas, video, .veil {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  video { object-fit: fill; opacity: 0; }
+  video.ready { opacity: 1; }
+  .veil {
+    background:
+      linear-gradient(90deg, #080910ed, #080910a8 28%, transparent 64%),
+      linear-gradient(0deg, #080910df, transparent 28%);
+  }
+  .status, .chapter { position: absolute; top: 24px; }
+  .status { left: clamp(20px, 4vw, 62px); color: var(--accent); }
+  .status::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 12px currentColor;
+    vertical-align: 1px;
+  }
+  .chapter { right: 24px; color: #e0deec; }
+  .copy {
+    position: relative;
+    width: min(710px, 100%);
+    padding: 74px clamp(20px, 4vw, 62px) 108px;
+  }
+  .eyebrow { color: var(--accent); margin: 0 0 18px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(60px, 8.6vw, 142px);
+    font-weight: 760;
+    line-height: .83;
+    letter-spacing: -.095em;
+  }
+  h1 em {
+    display: block;
+    font-family: Georgia, serif;
+    font-weight: 400;
+    color: var(--accent);
+    letter-spacing: -.09em;
+  }
+  .description {
+    max-width: 32ch;
+    margin: 26px 0;
+    color: #cdccdb;
+    font-size: clamp(14px, 1.35vw, 17px);
+    line-height: 1.65;
+  }
+  .next {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 17px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: #f5f3ff;
+    color: #11111b;
+    font-size: 13px;
+    font-weight: 750;
+  }
+  .next:hover { background: var(--accent); }
+  .controls {
+    position: absolute;
+    inset: auto 24px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .worlds { display: flex; gap: 5px; }
+  .worlds button, .motion {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #d1cfde;
+    padding: 8px 10px;
+    font: 11px var(--mono);
+    white-space: nowrap;
+  }
+  .worlds button:hover, .motion:hover { background: #ffffff12; }
+  .worlds button[aria-pressed="true"] {
+    color: var(--accent);
+    border-color: var(--line);
+    background: #ffffff0d;
+  }
+  .index { opacity: .7; margin-right: 4px; }
+  @media (max-width: 700px) {
+    .top, .foot { min-height: 54px; }
+    .stage { min-height: max(620px, calc(100svh - 108px)); align-items: end; }
+    .veil {
+      background: linear-gradient(0deg, #080910 5%, #080910e8 24%,
+                                  #08091078 49%, transparent 72%);
+    }
+    .copy { padding-bottom: 83px; }
+    h1 { font-size: clamp(58px, 12vw, 86px); }
+    .description { margin: 18px 0; }
+    .controls { inset-inline: 14px; bottom: 13px; }
+    .status, .chapter { top: 17px; }
+    .chapter { right: 15px; }
+  }
+  @media (max-width: 390px) {
+    .index { display: none; }
+    .edition, .foot { letter-spacing: .06em; }
+    .worlds button, .motion { padding-inline: 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <a class="brand" href="./index.html">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path fill="currentColor" d="M12 0c1.8 7.8 4.2 10.2 12 12-7.8 1.8-10.2 4.2-12 12C10.2 16.2 7.8 13.8 0 12 7.8 10.2 10.2 7.8 12 0Z"/>
+      </svg>
+      AFTERLIGHT
+    </a>
+    <span class="edition">An orbital experiment</span>
+  </header>
+
+  <main class="stage" id="stage" aria-labelledby="headline">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <video id="feed" autoplay muted playsinline aria-hidden="true"></video>
+    <div class="veil" aria-hidden="true"></div>
+
+    <span class="status" id="status">Live render</span>
+    <span class="chapter" id="chapter">01 / 03 · Lyra</span>
+
+    <div class="copy">
+      <p class="eyebrow">The outer worlds collection</p>
+      <h1 id="headline">Beyond the <em>visible.</em></h1>
+      <p class="description" id="description" aria-live="polite">
+        A violet world at the edge of starlight. Watch its rings turn as you drift closer.
+      </p>
+      <button class="next" id="next" type="button">
+        Next world <span aria-hidden="true">↗</span>
+      </button>
+    </div>
+
+    <div class="controls">
+      <div class="worlds" role="group" aria-label="Choose a world">
+        <button type="button" data-world="0" aria-pressed="true"><span class="index">01</span> Lyra</button>
+        <button type="button" data-world="1" aria-pressed="false"><span class="index">02</span> Ember</button>
+        <button type="button" data-world="2" aria-pressed="false"><span class="index">03</span> Nacre</button>
+      </div>
+      <button class="motion" id="motion" type="button">Ⅱ Pause</button>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>Afterlight / Field notes</span>
+    <span>Rendered in real time</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const stage = get('stage'), canvas = get('sky'), video = get('feed');
+  const ctx = canvas.getContext('2d');
+  const buttons = [...document.querySelectorAll('[data-world]')];
+  const motion = get('motion');
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  const worlds = [
+    { name: 'Lyra', rgb: '155,126,255', accent: '#c9baff',
+      rock: '#625296', tilt: -.20,
+      text: 'A violet world at the edge of starlight. Watch its rings turn as you drift closer.' },
+    { name: 'Ember', rgb: '255,121,74', accent: '#ffc29e',
+      rock: '#9c493b', tilt: .22,
+      text: 'Copper dust circles a scorched horizon. The dark side is only a sliver away.' },
+    { name: 'Nacre', rgb: '72,235,211', accent: '#9af6e4',
+      rock: '#326c73', tilt: -.38,
+      text: 'Pale rings sweep past a world the color of deep water.' }
+  ];
+  const TAU = 2 * Math.PI;
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  // A seeded sky keeps the same stars between frames and resizes.
+  let seed = 75916;
+  function rand() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const stars = Array.from({ length: 430 }, () =>
+    [rand(), rand(), rand(), rand(), rand() * TAU]);
+  const dust = Array.from({ length: 1250 }, () =>
+    [rand() * TAU, 1.23 + rand() * 1.2, rand(), rand()]);
+
+  let world = 0, paused = preference.matches;
+  let W = 1, H = 1, t = 0, px = 0, py = 0, tx = 0, ty = 0;
+  let frame = 0, last = null;
+
+  function glow(x, y, r, rgb, strength) {
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, `rgba(${rgb},${strength})`);
+    grad.addColorStop(.42, `rgba(${rgb},${strength * .36})`);
+    grad.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  function draw() {
+    const w = worlds[world], mobile = W <= 700;
+    const x = W * (mobile ? .52 : .72) + px * 22;
+    const y = H * (mobile ? .31 : .49) + py * 16;
+    const r = mobile ? Math.min(W * .235, H * .16) : Math.min(W * .155, H * .255);
+    const tilt = w.tilt + px * .075;
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
+    const inc = 1.13 + py * .12;
+    const ci = Math.cos(inc), si = Math.sin(inc);
+
+    ctx.fillStyle = '#080910';
+    ctx.fillRect(0, 0, W, H);
+    glow(x, y, r * 3.4, w.rgb, .19);
+    glow(x - r * .9, y + r * .77, r * 2.1, w.rgb, .09);
+
+    for (const [sx, sy, size, depth, phase] of stars) {
+      const ax = sx * W + px * depth * 11;
+      const ay = sy * H + py * depth * 8;
+      const alpha = .13 + depth * (.32 + .17 * Math.sin(t * .65 + phase));
+      ctx.fillStyle = `rgba(228,231,255,${alpha})`;
+      const s = .45 + size ** 4 * 1.45;
+      ctx.fillRect(ax, ay, s, s);
+      if (size > .988) {
+        ctx.fillStyle = `rgba(${w.rgb},.32)`;
+        ctx.fillRect(ax - 3, ay + .4, 7, .7);
+        ctx.fillRect(ax + .4, ay - 3, .7, 7);
+      }
+    }
+
+    // Tilt each point in 3D, then project it through a perspective camera.
+    function project(angle, radius) {
+      const u = Math.cos(angle) * radius;
+      const v = Math.sin(angle) * radius;
+      const z = v * si;
+      const perspective = 1 / (1 - z / 7);
+      const flatY = v * ci;
+      return [
+        x + (u * ct - flatY * st) * r * perspective,
+        y + (u * st + flatY * ct) * r * perspective,
+        perspective
+      ];
+    }
+    function arc(radius, start, end, alpha, width) {
+      ctx.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const [ax, ay] = project(start + (end - start) * i / 90, radius);
+        if (i === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay);
+      }
+      ctx.strokeStyle = `rgba(${w.rgb},${alpha})`;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    function rings(front) {
+      const start = front ? 0 : Math.PI;
+      for (let i = 0; i < 35; i++) {
+        const radius = 1.25 + i * .031 + (i > 15 ? .10 : 0);
+        const density = .018 + .05 * Math.sin(i * .54) ** 2;
+        arc(radius, start, start + Math.PI,
+          (front ? 2.4 : 1) * density, i % 7 === 0 ? 2 : .8);
+      }
+      arc(2.56, start, start + Math.PI, .15, .65);
+      for (const [angle, radius, size, brightness] of dust) {
+        const a = (angle + t * (.43 / radius)) % TAU;
+        if ((a < Math.PI) !== front) continue;
+        const [ax, ay, p] = project(a, radius);
+        const s = (.45 + size ** 5 * 1.7) * p;
+        ctx.fillStyle = `rgba(${w.rgb},${(.12 + brightness * .62) * (front ? 1 : .56)})`;
+        ctx.fillRect(ax, ay, s, s);
+      }
+    }
+
+    rings(false);
+
+    // Surface, atmospheric haze, and a thin illuminated limb.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.clip();
+    const surface = ctx.createRadialGradient(
+      x - r * .67, y - r * .77, 0, x - r * .25, y - r * .33, r * 1.28
+    );
+    surface.addColorStop(0, w.accent);
+    surface.addColorStop(.38, w.rock);
+    surface.addColorStop(.81, '#151323');
+    surface.addColorStop(1, '#080912');
+    ctx.fillStyle = surface;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt + .13);
+    for (let i = 0; i < 52; i++) {
+      const v = (i / 51 * 2 - 1) * r;
+      ctx.beginPath();
+      ctx.moveTo(-1.1 * r, v);
+      ctx.bezierCurveTo(-.53 * r, v + .21 * r * Math.sin(i * .41 + t * .15),
+        .46 * r, v - .25 * r, 1.1 * r, v + .13 * r);
+      ctx.lineWidth = 1 + (i % 5) * .6;
+      ctx.strokeStyle = `rgba(${w.rgb},${.028 + .055 * Math.sin(i * 1.8) ** 2})`;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const shadow = ctx.createLinearGradient(x - r, y - r, x + r * .55, y + r * .9);
+    shadow.addColorStop(.25, '#08091000');
+    shadow.addColorStop(.76, '#07081089');
+    shadow.addColorStop(1, '#070810e6');
+    ctx.fillStyle = shadow;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    ctx.restore();
+
+    const rim = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+    rim.addColorStop(0, w.accent);
+    rim.addColorStop(.48, `rgba(${w.rgb},.4)`);
+    rim.addColorStop(1, `rgba(${w.rgb},.04)`);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    rings(true);
+  }
+
+  function resize() {
+    W = stage.clientWidth;
+    H = stage.clientHeight;
+    if (!W || !H) return;
+    const scale = Math.min(devicePixelRatio || 1, 1.6, 1800 / W);
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    draw();
+  }
+
+  function animate(now) {
+    frame = 0;
+    if (paused || document.hidden) { last = null; return; }
+    const dt = last === null ? 0 : Math.min((now - last) / 1000, .05);
+    last = now;
+    t += dt;
+    const ease = 1 - Math.exp(-dt * 5);
+    px += (tx - px) * ease;
+    py += (ty - py) * ease;
+    draw();
+    frame = requestAnimationFrame(animate);
+  }
+  function syncMotion() {
+    get('status').textContent = paused ? 'Motion paused' : 'Live render';
+    motion.textContent = paused ? '▶ Play' : 'Ⅱ Pause';
+    cancelAnimationFrame(frame);
+    frame = 0;
+    last = null;
+    if (!paused && !document.hidden) frame = requestAnimationFrame(animate);
+  }
+  function select(n) {
+    world = n;
+    const w = worlds[n];
+    document.documentElement.style.setProperty('--accent', w.accent);
+    get('chapter').textContent = `0${n + 1} / 03 · ${w.name}`;
+    get('description').textContent = w.text;
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
+    draw();
+  }
+
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' || paused) return;
+    const b = stage.getBoundingClientRect();
+    tx = clamp((e.clientX - b.left) / W * 2 - 1, -1, 1);
+    ty = clamp((e.clientY - b.top) / H * 2 - 1, -1, 1);
+  });
+  stage.addEventListener('pointerleave', () => { tx = ty = 0; });
+  buttons.forEach((b, i) => b.addEventListener('click', () => select(i)));
+  get('next').addEventListener('click', () => select((world + 1) % worlds.length));
+  motion.addEventListener('click', () => { paused = !paused; syncMotion(); });
+  preference.addEventListener('change', e => { paused = e.matches; syncMotion(); });
+  document.addEventListener('visibilitychange', syncMotion);
+  new ResizeObserver(resize).observe(stage);
+
+  resize();
+  select(0);
+  syncMotion();
+
+  // Send the live canvas to a real video element. If streaming or autoplay
+  // isn't supported, the same canvas remains visible underneath.
+  try {
+    if (canvas.captureStream && 'srcObject' in video) {
+      const stream = canvas.captureStream(30);
+      video.srcObject = stream;
+      video.muted = true;
+      video.addEventListener('error', () => video.classList.remove('ready'));
+      video.play().then(() => video.classList.add('ready')).catch(() => {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+      });
+      draw();
+    }
+  } catch {
+    video.classList.remove('ready');
+  }
+})();
+</script>
+</body>
+</html>
